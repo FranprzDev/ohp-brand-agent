@@ -1,0 +1,9 @@
+node_modules
+.env*
+.eve
+.vercel
+.output
+.venv
+worker/artifacts
+__pycache__
+*.npz
