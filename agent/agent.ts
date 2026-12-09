@@ -16,10 +16,10 @@ const tokenharbor = createOpenAICompatible({
 });
 
 export default defineAgent({
-  model: process.env.OPENCODE_API_KEY
-    ? zen("muse-ember-1.1-free")
-    : process.env.TOKENHARBOR_API_KEY
-      ? tokenharbor("deepseek-v4.1-flash:free")
+  model: process.env.TOKENHARBOR_API_KEY
+    ? tokenharbor("deepseek-v4.1-flash:free")
+    : process.env.OPENCODE_API_KEY
+      ? zen("muse-ember-1.1-free")
       : "openai/gpt-6-luna-fast",
   reasoning: "high",
   modelContextWindowTokens: 128_000,
