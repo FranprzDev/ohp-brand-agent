@@ -4,21 +4,19 @@ A local page that ranks taglines twice, once with the base model and once with t
 
 ## Run
 
-From the repo root:
+From the repo root, one command:
 
-    python3 -m venv .venv
-    .venv/bin/pip install -r demo/requirements.txt
-    OHP_MODEL=unsloth/gemma-3-270m-it .venv/bin/python demo/ohp_demo.py
+    bash demo/run.sh
 
-Then open http://localhost:7860. Nothing is precomputed: both rankings come from the model running on CPU.
-
-First start takes about two minutes. It downloads torch and the 550 MB base model, then scores the 114 rated taglines once so the reference panel at the bottom can show the aggregate effect (2 of the base model's top 8 are rated good, 5 of the patched model's).
+It creates `.venv`, installs the demo requirements and starts the page on http://localhost:7860. The first run downloads torch and the 550 MB base model, so give it a few minutes; later runs start in about 20 seconds.
 
 ## What you see
 
-- Six taglines in, two rankings out, each line labelled GOOD or BAD from the rated set.
-- A fixed panel with the top 8 of the 114 rated taglines under each model.
+- Six taglines in, two rankings out, each line labelled GOOD or BAD from the rated set the patch was fitted on.
+- A panel with the top 8 of the 114 rated taglines under each model, computed after the page is up: 2 of the base model's top 8 are rated good, 5 of the patched model's.
+
+Nothing is precomputed. Both rankings come from the same Gemma 3 270M running on CPU, one with the patch applied.
 
 ## Limits
 
-The labels come from one LLM judge, not from people. The patch re-weights a judgement the base model can already make; it does not add knowledge. Numbers and method: `docs/real-renders-example.md` and the README.
+The labels come from one LLM judge, not from people. The patch re-weights a judgement the base model can already make; it does not add knowledge. On the full rated set, base AUC 0.477 +/- 0.099 against 0.788 +/- 0.075 patched (5-fold, 4 repeats). Method and the video example: `docs/real-renders-example.md`.
