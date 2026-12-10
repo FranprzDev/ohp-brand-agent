@@ -90,7 +90,7 @@ a{color:#7ea8ff}
 <p>The first two rows are the honest limit: when the rule is already a number, the patch does nothing. The third row is where it pays off, and even there part of the gain is that natural language is harder for the base model than numbers, not that the patch learned to see.</p>
 
 <h2>The same patch on taglines</h2>
-<p>On 114 real SaaS taglines rated good or bad, the base model's Yes/No score ranks good taglines at 0.41 AUC, worse than chance. After the patch, about 0.79 (5-fold cross-validation, 4 repeats). The patch does not know what a tagline is: any labelled "which of these two is better" set works, as long as the base model can see the difference.</p>
+<p>On 114 real SaaS taglines rated good or bad, the base model's Yes/No score ranks good taglines at 0.48 AUC on Gemma 3 270M and 0.41 on SmolLM2-135M, both worse than chance. After the patch, about 0.79 on both (5-fold cross-validation, 4 repeats). The patch does not know what a tagline is: any labelled "which of these two is better" set works, as long as the base model can see the difference.</p>
 
 <h2>Limits</h2>
 <p>The footage is NASA public domain, not a client's. The brand guide ("Nube", a finance app for freelancers) is invented. The labels come from one LLM judge, not from people, and that judge sees two frames, so it loses motion and audio. One judge, one base model, no comparison against other judges. 146 renders measured and 108 labelled, short of the 200 planned. The two videos above are v01 and v04 of one 24-variant run, and the base model's pick losing to the patch on this run is one data point, not a guarantee: on a 24-variant run the patched judge's top 3 average 2.67 against the base judge's 2.00.</p>
