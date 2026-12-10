@@ -1,0 +1,13 @@
+{
+ "model": "unsloth/gemma-3-270m-it",
+ "n_rows": 10784,
+ "rows_patched": 1280,
+ "reg": 1000,
+ "base_auc": 0.477,
+ "patched_auc": 0.788,
+ "base_auc_sd": 0.099,
+ "patched_auc_sd": 0.075,
+ "eval": "5-fold x 4 repeats, RepeatedStratifiedKFold(5,4,random_state=1), reg by inner 4-fold CV over [10,100,1000,10000]",
+ "n": 114,
+ "note": "regenerated with worker/ohp_worker.py fit on data/taglines.jsonl"
+}
