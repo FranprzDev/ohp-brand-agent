@@ -73,6 +73,17 @@ Twenty-four versions of one brief were rendered from public-domain footage, meas
 
 The clipping in the first one is a real defect of that render, not a staged edit. The base model scored it first anyway, which is the problem the patch fixes. On this run the patched judge's top 3 average 2.67 against the base judge's 2.00; one run of 24 variants is a data point, not a guarantee.
 
+## The feedback loop
+
+`feedback_loop` closes the cycle with a person instead of a dataset. The agent shows a batch of candidates scored by the current patch, the user says which ones are wrong and why in plain language, and the agent turns that into labels, refits the patch on top of the bundled dataset and shows the new order.
+
+What makes it a loop and not a script: it decides when there is enough signal to refit, it asks for the reason when a rejection has none, and it stops when the labels are already ordered.
+
+    OHP_MODEL=unsloth/gemma-3-270m-it .venv/bin/python worker/ohp_loop.py start --state .ohp-loop/state.json --n 8
+    OHP_MODEL=unsloth/gemma-3-270m-it .venv/bin/python worker/ohp_loop.py feedback --state .ohp-loop/state.json --json feedback.json --out .ohp-loop/patch.npz
+
+Each round reports the human AUC before and after, a leave-one-out AUC over the human labels, and the cross-validated AUC on the bundled dataset. The last one matters: once the human labels outweigh the dataset, the patch follows the person and the dataset number drops. That trade is printed with every round, not hidden.
+
 ## Tools
 
 - `fit_patch`: fits the patch, reports cross-validated base vs patched AUC, edits the model, verifies the edit, saves the patch.
