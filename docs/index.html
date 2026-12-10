@@ -3,23 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Output Head Patching: a small model with a taste</title>
+<title>Output Head Patching: one model, two tastes</title>
 <style>
 :root{color-scheme:dark}
 body{margin:0;background:#0b1020;color:#e8ecf8;font:17px/1.6 -apple-system,Segoe UI,Roboto,sans-serif}
-main{max-width:760px;margin:0 auto;padding:36px 20px 80px}
-h1{font-size:30px;line-height:1.2;margin:0 0 10px}
-h2{font-size:21px;margin:38px 0 10px}
+main{max-width:820px;margin:0 auto;padding:36px 20px 80px}
+h1{font-size:31px;line-height:1.2;margin:0 0 10px}
+h2{font-size:21px;margin:40px 0 10px}
 h3{font-size:16px;margin:22px 0 6px}
 p{color:#c9d4ee;margin:0 0 14px}
-.lead{font-size:18px;color:#e8ecf8}
+.lead{font-size:19px;color:#e8ecf8}
 .muted{color:#93a0c0;font-size:15px}
 code{background:#131a2e;padding:2px 6px;border-radius:5px;font-size:15px}
+pre{background:#131a2e;padding:14px 16px;border-radius:10px;overflow:auto}
 table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px}
-th,td{text-align:left;padding:9px 10px;border-bottom:1px solid #2a3556}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid #2a3556;vertical-align:top}
 th{color:#93a0c0;font-weight:600;font-size:13px;text-transform:uppercase;letter-spacing:.05em}
 td.num{font-variant-numeric:tabular-nums}
-video{width:100%;max-width:360px;border-radius:12px;display:block;margin:10px 0}
+video{width:100%;border-radius:12px;display:block;margin:8px 0}
 img{max-width:100%;border-radius:12px}
 .card{background:#131a2e;border:1px solid #2a3556;border-radius:12px;padding:16px 18px;margin:14px 0}
 .grid{display:flex;gap:16px;flex-wrap:wrap}
@@ -28,32 +29,58 @@ a{color:#7ea8ff}
 .tag{font-size:11px;font-weight:700;padding:2px 7px;border-radius:6px;margin-left:6px}
 .good{background:#123a2c;color:#4fe0b0}
 .bad{background:#3a1620;color:#ff8a9b}
+.win{border:1px solid #2f6b57;box-shadow:0 0 0 1px #2f6b57 inset}
+.lose{border:1px solid #6b2f3c;box-shadow:0 0 0 1px #6b2f3c inset}
 </style>
 </head>
 <body><main>
-<h1>A small model with a taste, without fine-tuning</h1>
-<p class="lead">Output Head Patching (OHP) gives a small open model a specific preference by editing two rows of its output head: about 1,280 parameters, fitted on a CPU in minutes. This page is the example it was built for, measured on real video renders.</p>
+<h1>One model, two tastes: the same brief, before and after</h1>
+<p class="lead">Output Head Patching (OHP) gives a small open model a preference by editing two rows of its output head. 1,280 numbers, fitted on a CPU in minutes. No fine-tuning, no GPU, no new copy of the model. Same model, same brief, same rules, and two different videos get picked.</p>
+<p class="muted">This page is static: every number here was measured offline on the rendered files and is shown as recorded. The tagline section further down lets you rank a rated set with numbers both models produced; the live model runs from the repo or the Space.</p>
 
-<p class="muted">This page is static: every number here was measured offline on the rendered files and is shown as recorded. It does not run the model in your browser. To run the base model and the patched model live, use the demo at the bottom of the page.</p>
-<h2>What it buys</h2>
+<h2>Before and after, same brief</h2>
+<p>Twenty-four versions of one brief were rendered from public-domain footage. A written brand guide defines what "on brand" means for this client (a finance app for freelancers): hook in the first second, short captions inside the safe area, cuts on the beat, brand palette, logo on the end card. Each version was measured from the finished file and scored by a small model answering one question: does this edit follow the guide, yes or no.</p>
+<div class="grid">
+<div class="lose" style="padding:12px;border-radius:14px">
+<h3 style="margin-top:4px">Base model picked this</h3>
+<video controls muted playsinline preload="none" poster="media/ohp-base-poster.jpg" src="media/ohp-base-360p.mp4"></video>
+<p class="muted" style="font-size:14px">Version v01. 9-word captions in full caps, clipped by the bottom edge, four shots of three seconds. Judged aesthetic 1 of 5, measured compliance 0.30.</p>
+</div>
+<div class="win" style="padding:12px;border-radius:14px">
+<h3 style="margin-top:4px">With the OHP patch</h3>
+<video controls muted playsinline preload="none" poster="media/ohp-patched-poster.jpg" src="media/ohp-patched-360p.mp4"></video>
+<p class="muted" style="font-size:14px">Version v04. 6-word captions inside the safe area, seven shots of 1.75 seconds, 83% of cuts on the beat. Judged aesthetic 3 of 5, measured compliance 0.70.</p>
+</div>
+</div>
+<table>
+<tr><th></th><th>Base model</th><th>With the OHP patch</th></tr>
+<tr><td>picked from 24 renders</td><td>v01</td><td>v04</td></tr>
+<tr><td>judged aesthetic (1-5)</td><td class="num">1</td><td class="num">3</td></tr>
+<tr><td>measured compliance with the guide</td><td class="num">0.30</td><td class="num">0.70</td></tr>
+<tr><td>mean judged aesthetic of the top 3</td><td class="num">2.00</td><td class="num">2.67</td></tr>
+<tr><td>what you see</td><td>loud hook, caps, clipped captions</td><td>plain hook, short captions, cut on the beat</td></tr>
+</table>
+<p class="muted">Full-quality files, 720x1280: <a href="media/ohp-base-720p.mp4">the base model pick</a> and <a href="media/ohp-patched-720p.mp4">the patched pick</a>.</p>
+<p class="muted">Both videos are real renders of the same brief, encoded from the files the harness produced. The clipping in the first one is a defect of that render, not a staged edit: the base model's score prefers it anyway, which is the whole problem.</p>
+
+<h2>What just happened</h2>
+<p>The base model already sees the difference between these edits. What it lacks is which side of that difference this client prefers. OHP learns that preference from labelled examples and writes it into the two rows of the output head that decide yes or no. The model, the weights, the prompt and the guide stay the same. Only the taste changes.</p>
+
+<h2>What OHP is</h2>
+<p>A linear preference over the model's own final-layer hidden state, fitted in closed form (ridge regression) and then folded exactly into the "Yes" and "No" rows of the output head. That is 1,280 parameters on Gemma 3 270M, about 1,152 on SmolLM2-135M. Because the edit is linear, the patched score equals the linear score to floating-point error, so you can verify the edit and undo it by keeping the two original rows.</p>
+<p>What that buys:</p>
 <div class="card">
 <p><strong>Cheap.</strong> Closed-form fit, no gradients, no GPU, no training run.</p>
 <p><strong>Small.</strong> Two rows of the output head. The rest of the model is untouched.</p>
-<p><strong>Exact and reversible.</strong> The patched score equals the linear score to floating-point error, so the edit can be verified and undone.</p>
+<p><strong>Exact and reversible.</strong> Verified against the linear score, undone by restoring two rows.</p>
 <p><strong>Composable.</strong> One patch per taste, same base model, swap the patch.</p>
 </div>
 
 <h2>What it does not do</h2>
 <p>It re-weights a decision the base model can already make. If the base model cannot tell two options apart, the patch has nothing to work with. And where the criterion can already be written as a number, the patch adds nothing at all. That is measured below, not assumed.</p>
 
-<h2>The example: a video harness with a brand guide</h2>
-<p>A harness renders several candidate edits of the same brief. A written brand guide says what "on brand" means. The patched model scores each candidate, and the harness renders the winner.</p>
-<p>146 edits of public-domain footage were rendered and measured from the finished file, not from the spec that produced them: cuts, caption length by OCR, caption position against the logo box, dominant hue, uppercase ratio, low-end energy in the real audio track, and the closing call to action. 108 of them were labelled 1-5 by an LLM judge that sees two frames plus the measured summary.</p>
-<video controls muted playsinline src="media/ohp-final-720p.mp4"></video>
-<p class="muted">The edit the patched judge picked, at 720x1280. The source footage is NASA public domain.</p>
-
-<h2>Three ways to describe the same render</h2>
-<p>Same patch, same base model (Gemma 3 270M). What changes is how explicit the criterion is:</p>
+<h2>Measured: where it pays off, and where it does not</h2>
+<p>146 edits were rendered and measured from the finished file, not from the spec that produced them: cuts, caption length by OCR, caption position against the logo box, dominant hue, uppercase ratio, low-end energy in the real audio track, and the closing call to action. 108 of them were labelled 1-5 by an LLM judge. Same patch, three ways of describing the same render:</p>
 <table>
 <tr><th>input to the model</th><th>base AUC</th><th>patched AUC</th></tr>
 <tr><td>explicit measurable criteria</td><td class="num">0.945 &plusmn; 0.035</td><td class="num">0.946 &plusmn; 0.054</td></tr>
@@ -62,16 +89,113 @@ a{color:#7ea8ff}
 </table>
 <p>The first two rows are the honest limit: when the rule is already a number, the patch does nothing. The third row is where it pays off, and even there part of the gain is that natural language is harder for the base model than numbers, not that the patch learned to see.</p>
 
-<h2>The harness loop</h2>
-<p>24 variants of the same brief, all measured and all judged:</p>
-<div class="grid">
-<div class="card"><h3>Base judge</h3><p>picks v01: judged aesthetic 1, measured compliance 0.30</p></div>
-<div class="card"><h3>Patched judge</h3><p>picks v04: judged aesthetic 3, measured compliance 0.70</p></div>
-</div>
-<p class="muted">Mean judged aesthetic of the top 3 goes from 2.00 to 2.67. The patch follows judged taste, not the checklist, so it does not necessarily pick the most compliant variant: v17 scored 1.00 and was not picked.</p>
+<h2>The same patch on taglines</h2>
+<p>On 114 real SaaS taglines rated good or bad, the base model's Yes/No score ranks good taglines at 0.41 AUC, worse than chance. After the patch, about 0.79 (5-fold cross-validation, 4 repeats). The patch does not know what a tagline is: any labelled "which of these two is better" set works, as long as the base model can see the difference.</p>
 
 <h2>Limits</h2>
-<p>The footage is NASA public domain, not a client's. The brand guide ("Nube", a finance app for freelancers) is invented. The labels come from one LLM judge, not from people, and that judge sees two frames, so it loses motion and audio. One judge, one base model, no comparison against other judges. 146 renders measured and 108 labelled, short of the 200 planned.</p>
+<p>The footage is NASA public domain, not a client's. The brand guide ("Nube", a finance app for freelancers) is invented. The labels come from one LLM judge, not from people, and that judge sees two frames, so it loses motion and audio. One judge, one base model, no comparison against other judges. 146 renders measured and 108 labelled, short of the 200 planned. The two videos above are v01 and v04 of one 24-variant run, and the base model's pick losing to the patch on this run is one data point, not a guarantee: on a 24-variant run the patched judge's top 3 average 2.67 against the base judge's 2.00.</p>
+
+
+<h2>Rank taglines yourself</h2>
+<p>Pick up to six taglines from a rated set of 111 real SaaS taglines and press rank. The base model orders them by its own Yes/No judgement; the patched model orders the same six with the patch written into two rows of its output head. The labels appear only after you rank, so you can see what the base model likes before knowing which ones people rated well.</p>
+<p class="muted">The numbers under each tagline are the model's margin (log-odds of Yes minus No), computed offline by running both models on every tagline in this set. Each column is in its own model's units, so compare the order, not the values. Nothing here is invented or simulated: the browser only sorts numbers the real models produced. The list order carries no information about the ratings. The live model runs from the repo with <code>bash demo/run.sh</code>.</p>
+<div class="card">
+<div id="ohp-picked" class="muted">0 of 6 picked</div>
+<div id="ohp-list" style="max-height:300px;overflow:auto;margin:12px 0;border-top:1px solid #2a3556"></div>
+<button id="ohp-rank" style="background:#7ea8ff;color:#0b1020;border:0;border-radius:8px;padding:9px 16px;font-weight:700;font-size:15px;cursor:pointer">Rank them</button>
+<button id="ohp-rand" style="background:#131a2e;color:#c9d4ee;border:1px solid #2a3556;border-radius:8px;padding:9px 16px;font-weight:600;font-size:15px;cursor:pointer;margin-left:8px">Pick 6 at random</button>
+<button id="ohp-clear" style="background:none;color:#93a0c0;border:0;padding:9px 10px;font-size:14px;cursor:pointer">clear</button>
+<div class="grid" style="margin-top:18px">
+<div><h3>Base model</h3><ol id="ohp-base"></ol></div>
+<div><h3>With the OHP patch</h3><ol id="ohp-patched"></ol></div>
+</div>
+</div>
+
+<script type="application/json" id="ohp-data">[{"t":"The game changer isn't AI. It's context","b":3.860869,"p":1.725664,"g":1},{"t":"Ship faster, resolve smarter, sleep better.","b":4.036082,"p":1.777865,"g":1},{"t":"Deliver faster, higher quality resolutions with the only AI-first service platform","b":3.772177,"p":0.969771,"g":0},{"t":"Modern identity security for modern work","b":3.48274,"p":0.88668,"g":0},{"t":"A website makes it real","b":3.0683,"p":0.869541,"g":1},{"t":"The AI sales platform for smarter, faster revenue growth","b":3.847198,"p":1.054169,"g":0},{"t":"Drop 20% of your weight and keep it off","b":3.304059,"p":1.351376,"g":1},{"t":"The platform for conversations in the AI era","b":3.703997,"p":0.935801,"g":0},{"t":"Powered by the largest financial network. Built for every financial need.","b":3.261802,"p":0.453279,"g":0},{"t":"Video management, webinar hosting, and meaningful insights—together at last.","b":3.900688,"p":1.071598,"g":0},{"t":"The Database for the Age of AI Agents","b":3.738989,"p":1.234618,"g":1},{"t":"The data movement platform for all your data","b":3.483155,"p":0.850284,"g":0},{"t":"Build Products That Move Money","b":3.674198,"p":1.271076,"g":1},{"t":"Find, organize, and share your work, all in one place","b":3.430734,"p":0.956509,"g":0},{"t":"Build and deploy on the AI Cloud.","b":3.694249,"p":1.222093,"g":0},{"t":"Full-stack observability with actually useful AI","b":3.705454,"p":1.111405,"g":0},{"t":"Radically different banking","b":3.462249,"p":1.032464,"g":0},{"t":"Practice Made Perfect","b":3.391119,"p":0.944847,"g":1},{"t":"Trusted by millions worldwide","b":2.961936,"p":0.304952,"g":0},{"t":"The card issuing platform built for debit, credit, flexible credentials, prepaid, what's next","b":3.396534,"p":0.609114,"g":0},{"t":"Video for developers","b":3.122601,"p":0.36033,"g":0},{"t":"Be found everywhere search happens","b":3.578311,"p":1.364772,"g":1},{"t":"Bringing technology to life","b":3.324626,"p":0.741027,"g":0},{"t":"Automated data for autonomous agents","b":3.67857,"p":1.117963,"g":1},{"t":"Finally a privacy-respecting inbox","b":3.236095,"p":0.910539,"g":1},{"t":"Frontier AI. In your hands.","b":3.555228,"p":1.400328,"g":1},{"t":"Build Faster. Scale Smarter.","b":3.795743,"p":1.504508,"g":0},{"t":"Keep Contracts Moving, and Business Growing","b":3.415011,"p":0.960251,"g":1},{"t":"What will you design today?","b":3.53518,"p":1.358753,"g":1},{"t":"The AI analytics platform for faster answers, testing everything, non-stop optimization, growing relentlessly","b":4.295456,"p":1.58657,"g":0},{"t":"AI-Native Cloud","b":3.447299,"p":0.680786,"g":0},{"t":"Own your AI","b":3.58371,"p":1.31327,"g":1},{"t":"Next-level infrastructure as code for humans and agents.","b":3.640014,"p":1.272995,"g":1},{"t":"Leading brands succeed with Sierra","b":3.383536,"p":0.771462,"g":0},{"t":"Be the next store they line up for","b":3.142589,"p":0.691301,"g":1},{"t":"Introducing the AI Security Fabric","b":3.583705,"p":0.649652,"g":0},{"t":"Build in a weekend Scale to millions","b":3.235973,"p":0.977773,"g":1},{"t":"Your fastest path to production","b":3.0996,"p":0.79878,"g":1},{"t":"Build what's next on the AI Native Cloud","b":4.012781,"p":1.482753,"g":0},{"t":"Compliance, risk, and proof. All in the #1 Agentic Trust Platform.","b":3.810501,"p":1.157423,"g":0},{"t":"Segment ❤️ Twilio. We're finally moving in together on Twilio.com!","b":4.40911,"p":1.567153,"g":0},{"t":"A safer container ecosystem, for everyone","b":3.367356,"p":0.940995,"g":0},{"t":"America’s #1 Choice for Banking","b":2.903926,"p":0.198354,"g":0},{"t":"Join a new generation of investors","b":3.323328,"p":0.778879,"g":0},{"t":"The best secure connectivity platform for the AI era","b":3.325228,"p":0.593416,"g":0},{"t":"The AI-native API Platform","b":3.56594,"p":0.680607,"g":0},{"t":"Financial infrastructure to grow your revenue.","b":3.232696,"p":0.781049,"g":1},{"t":"Identity is in crisis. Duo is the cure.","b":3.426084,"p":1.454799,"g":1},{"t":"Ship software peacefully","b":3.362925,"p":1.123274,"g":1},{"t":"Move, hold, and lend the dollar at scale","b":3.461851,"p":1.195985,"g":1},{"t":"Stop breaches.","b":3.49961,"p":1.248783,"g":1},{"t":"The Cloud Application Platform For Building, Deploying, and Scaling Apps","b":3.803877,"p":0.959605,"g":0},{"t":"Your best marketer, seller, operator can’t be everywhere. Their AI agents can.","b":3.639256,"p":1.379183,"g":1},{"t":"The collaboration layer your AI tools are missing.","b":3.309844,"p":0.967239,"g":1},{"t":"Work AI that works weekends.","b":3.671796,"p":1.421641,"g":1},{"t":"Your AI-powered financial operations platform.","b":3.522109,"p":0.717947,"g":0},{"t":"AI that works across your entire business","b":3.224009,"p":0.783746,"g":0},{"t":"European Cloud & AI.","b":3.504479,"p":0.878159,"g":0},{"t":"The AI community building the future.","b":3.780532,"p":1.345671,"g":1},{"t":"Make a video about anything","b":3.150168,"p":0.6015,"g":0},{"t":"The AI Analytics Platform for your whole team","b":3.596936,"p":0.871338,"g":0},{"t":"300,000+ brands move the needle with Webflow","b":3.603732,"p":0.932951,"g":0},{"t":"Trust your agents in production","b":3.071418,"p":0.7946,"g":1},{"t":"Content + AI","b":3.447211,"p":0.888246,"g":0},{"t":"The world’s fastest and most scalable cloud databases","b":3.219128,"p":0.539352,"g":0},{"t":"Develop locally, deploy globally","b":3.056576,"p":0.768872,"g":1},{"t":"Product analytics for an AI-first world","b":3.724712,"p":1.147388,"g":0},{"t":"Software delivery at the speed of ideas","b":3.3884,"p":0.938247,"g":1},{"t":"The AI calendar app for Google Calendar","b":3.744954,"p":0.827107,"g":0},{"t":"Make your business discoverable—in search, AI, and beyond","b":3.727885,"p":1.116203,"g":1},{"t":"AI for simple support is everywhere. Complex customer operations demand Front.","b":3.846017,"p":1.493015,"g":1},{"t":"The go-to-market conference by Clay","b":3.331892,"p":0.288322,"g":0},{"t":"The #1 AI operating system for Revenue Teams","b":3.475897,"p":0.839509,"g":0},{"t":"The database your AI agents deserve","b":3.321703,"p":1.031009,"g":1},{"t":"The AI-Native Enterprise RCM & Ambient Platform","b":3.980614,"p":1.128256,"g":0},{"t":"Supercharge your teams with AI that gets work done","b":3.835106,"p":1.345463,"g":0},{"t":"Train, market and sell like a Fortune 100 company","b":3.02244,"p":0.554206,"g":1},{"t":"Everything you want to do, done.","b":3.605508,"p":1.230082,"g":0},{"t":"Qualified","b":2.963142,"p":0.495696,"g":0},{"t":"All your teams, all their workflows—connected in one workspace","b":3.579045,"p":1.010893,"g":0},{"t":"Complete benefits and real monthly savings","b":2.865087,"p":0.429483,"g":0},{"t":"The better way to schedule your meetings","b":3.281941,"p":0.733959,"g":0},{"t":"The leading database for AI","b":3.236188,"p":0.743063,"g":0},{"t":"Your all-in-one collaborative workspace.","b":3.405442,"p":0.686458,"g":0},{"t":"OpenAI | Research & Deployment","b":3.520843,"p":0.929596,"g":0},{"t":"Built to make you extraordinarily productive, Cursor is the best coding agent.","b":3.304837,"p":0.648907,"g":0},{"t":"Convert Website Visitors Into Pipeline","b":3.354447,"p":1.058052,"g":1},{"t":"Building AI to Simulate the World","b":3.55196,"p":1.140458,"g":1},{"t":"Everything we learned from powering 20% of the Internet—yours by default","b":3.596583,"p":1.20498,"g":1},{"t":"Unstuck your team with Loom","b":3.831997,"p":1.271202,"g":1},{"t":"Atlassian Documentation","b":3.528366,"p":0.776257,"g":0},{"t":"The only AI built for LTV","b":3.454759,"p":1.02666,"g":1},{"t":"The AI marketing platform for enterprise","b":3.53756,"p":0.699095,"g":0},{"t":"Build Knowledgeable AI","b":3.468602,"p":0.971079,"g":1},{"t":"Clarity, finally.","b":3.411585,"p":1.255036,"g":1},{"t":"Powering Small Teams with Big Dreams","b":3.782134,"p":0.980944,"g":0},{"t":"If you're buried in bookkeeping, who's leading the company?","b":3.350097,"p":1.201911,"g":1},{"t":"Serverless Data Platform","b":3.573977,"p":0.906126,"g":0},{"t":"Fast Postgres Databases for Teams and Agents","b":3.550518,"p":0.736295,"g":0},{"t":"ONE PLATFORM FOR ANY USE CASE","b":3.424396,"p":0.7311,"g":0},{"t":"Sell anything","b":2.876345,"p":0.594954,"g":1},{"t":"Move at AI speed. Stay in control.","b":3.865648,"p":1.76596,"g":1},{"t":"Explore the World of Agentic Trust","b":4.081828,"p":1.492328,"g":0},{"t":"Make a country song about Jess being late","b":3.43833,"p":0.75936,"g":0},{"t":"Find out what's possible when work connects","b":3.833792,"p":1.520023,"g":0},{"t":"Code breaks, fix it faster","b":3.108344,"p":0.874154,"g":1},{"t":"Open source analytics that answers back","b":3.712117,"p":1.414544,"g":1},{"t":"See inside any stack, any app, at any scale, anywhere.","b":3.76232,"p":1.501796,"g":1},{"t":"Intelligence at the point of conversation","b":3.530349,"p":1.19454,"g":1},{"t":"AI-editing for every kind of video","b":3.54374,"p":0.883055,"g":0},{"t":"The standard for data transformation","b":2.943335,"p":0.572992,"g":1}]</script>
+<script>
+(function(){
+  var rows = JSON.parse(document.getElementById('ohp-data').textContent);
+  var picked = [];
+  var list = document.getElementById('ohp-list');
+  var pickedEl = document.getElementById('ohp-picked');
+  var MAX = 6;
+
+  function esc(s){ return s.replace(/[&<>]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c]; }); }
+
+  rows.forEach(function(r, i){
+    var row = document.createElement('div');
+    row.style.cssText = 'padding:8px 4px;border-bottom:1px solid #1c2440;cursor:pointer;display:flex;gap:10px;align-items:flex-start';
+    row.dataset.i = i;
+    var box = document.createElement('div');
+    box.style.cssText = 'width:16px;height:16px;border:1px solid #3a4870;border-radius:4px;flex:0 0 16px;margin-top:4px';
+    var txt = document.createElement('div');
+    txt.style.cssText = 'flex:1;font-size:14px;color:#c9d4ee';
+    txt.innerHTML = esc(r.t);
+    row.appendChild(box);
+    row.appendChild(txt);
+    row.addEventListener('click', function(){ toggle(i); });
+    list.appendChild(row);
+  });
+
+  function paint(){
+    Array.prototype.forEach.call(list.children, function(row){
+      var on = picked.indexOf(+row.dataset.i) >= 0;
+      row.style.background = on ? '#182346' : 'transparent';
+      row.firstChild.style.background = on ? '#7ea8ff' : 'transparent';
+      row.firstChild.style.borderColor = on ? '#7ea8ff' : '#3a4870';
+    });
+    pickedEl.textContent = picked.length + ' of ' + MAX + ' picked';
+  }
+
+  function toggle(i){
+    var at = picked.indexOf(i);
+    if (at >= 0) { picked.splice(at, 1); }
+    else if (picked.length < MAX) { picked.push(i); }
+    else { pickedEl.textContent = 'Six is the limit. Unpick one first.'; return; }
+    paint();
+  }
+
+  function item(r, pos){
+    var tag = r.g ? '<span class="tag good">RATED GOOD</span>' : '<span class="tag bad">RATED BAD</span>';
+    return '<li style="margin-bottom:10px">' + esc(r.t) + tag +
+      '<div class="muted" style="font-size:12px">margin ' + (pos >= 0 ? pos.toFixed(2) : '') + '</div></li>';
+  }
+
+  function tally(order){
+    var top = order.slice(0, 3);
+    var g = top.filter(function(r){ return r.g; }).length;
+    return '<p class="muted" style="font-size:13px;margin-top:4px">' + g + ' of the top 3 are rated good</p>';
+  }
+
+  document.getElementById('ohp-rank').addEventListener('click', function(){
+    if (picked.length < 2) { pickedEl.textContent = 'Pick at least two taglines.'; return; }
+    var sel = picked.map(function(i){ return rows[i]; });
+    var byB = sel.slice().sort(function(a,b){ return b.b - a.b; });
+    var byP = sel.slice().sort(function(a,b){ return b.p - a.p; });
+    document.getElementById('ohp-base').innerHTML = byB.map(function(r){ return item(r, r.b); }).join('') + tally(byB);
+    document.getElementById('ohp-patched').innerHTML = byP.map(function(r){ return item(r, r.p); }).join('') + tally(byP);
+  });
+
+  document.getElementById('ohp-rand').addEventListener('click', function(){
+    var idx = rows.map(function(_, i){ return i; });
+    for (var i = idx.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = idx[i]; idx[i] = idx[j]; idx[j] = t; }
+    picked = idx.slice(0, MAX);
+    paint();
+  });
+
+  document.getElementById('ohp-clear').addEventListener('click', function(){
+    picked = [];
+    document.getElementById('ohp-base').innerHTML = '';
+    document.getElementById('ohp-patched').innerHTML = '';
+    paint();
+  });
+
+  var good = [], bad = [];
+  rows.forEach(function(r, i){ (r.g ? good : bad).push(i); });
+  picked = good.slice(0, 3).concat(bad.slice(0, 3));
+  paint();
+})();
+</script>
 
 <h2>Run it yourself</h2>
 <p>The tagline demo runs the base model and the patched model side by side on your machine, from the repo:</p>
@@ -80,5 +204,5 @@ cd ohp-brand-agent
 bash demo/run.sh</code></pre>
 <p class="muted">It opens on http://localhost:7860. First run downloads the model; after that it starts in about twenty seconds.</p>
 
-<p style="margin-top:36px"><a href="https://github.com/FranprzDev/ohp-brand-agent">Repository</a> &middot; <a href="https://github.com/FranprzDev/ohp-brand-agent/blob/main/docs/real-renders-example.md">Full write-up with limits</a></p>
+<p style="margin-top:36px"><a href="https://github.com/FranprzDev/ohp-brand-agent">Repository</a> &middot; <a href="https://github.com/FranprzDev/ohp-brand-agent/blob/main/docs/real-renders-example.md">Full write-up with limits</a> &middot; <a href="https://github.com/FranprzDev/ohp-brand-agent/blob/main/docs/video-harness.md">The harness</a></p>
 </main></body></html>
