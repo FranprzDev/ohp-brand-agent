@@ -197,6 +197,15 @@ a{color:#7ea8ff}
 })();
 </script>
 
+<h2>The loop: a person corrects it in words</h2>
+<p>The demo above is one shot. The agent also closes the cycle with feedback: it shows a batch scored by the current patch, you say which ones are wrong and why, and it turns that sentence into labels, refits the patch and shows the new order.</p>
+<p><img src="media/ohp-loop.svg" alt="The feedback loop: brief, candidates, patched judge, plain-language review, refit"></p>
+<p class="muted">Two rounds of eight taglines, feedback written by a reader, real run on Gemma 3 270M: the human order went from 0.83 to 1.00 AUC in the first round and 0.85 to 1.00 in the second, with the kept taglines landing 0.59 above the rejected ones. The cost is printed too: once the human labels outweigh the bundled dataset, its cross-validated AUC drops from 0.79 to 0.58.</p>
+
+<h2>Where the patch lives</h2>
+<p>Two rows of the output head, and nothing else. That is the whole edit.</p>
+<p><img src="media/ohp-patch.svg" alt="Two highlighted rows of the output head, 1,280 numbers changed"></p>
+
 <h2>Run it yourself</h2>
 <p>The tagline demo runs the base model and the patched model side by side on your machine, from the repo:</p>
 <pre><code>git clone https://github.com/FranprzDev/ohp-brand-agent
