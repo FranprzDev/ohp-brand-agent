@@ -10,6 +10,8 @@ Method and experiment: https://github.com/FranprzDev/ohp-programming-lab
 
 ## The technique
 
+![Where the patch lives: two rows of the output head, 1,280 numbers](docs/media/ohp-patch.svg)
+
 Fine-tuning teaches taste with gradient descent: GPUs, hours, thousands of examples, and a new copy of every weight. OHP starts from a simpler observation: the base model already represents the difference between two taglines in its last hidden state; what it lacks is which side of that difference you prefer. So the patch learns a linear preference over that hidden state (ridge regression, closed form) and writes it into the two output rows that decide Yes vs No.
 
 What that buys:
@@ -74,6 +76,8 @@ Twenty-four versions of one brief were rendered from public-domain footage, meas
 The clipping in the first one is a real defect of that render, not a staged edit. The base model scored it first anyway, which is the problem the patch fixes. On this run the patched judge's top 3 average 2.67 against the base judge's 2.00; one run of 24 variants is a data point, not a guarantee.
 
 ## The feedback loop
+
+![The feedback loop: brief, candidates, patched judge, plain-language review, refit](docs/media/ohp-loop.svg)
 
 `feedback_loop` closes the cycle with a person instead of a dataset. The agent shows a batch of candidates scored by the current patch, the user says which ones are wrong and why in plain language, and the agent turns that into labels, refits the patch on top of the bundled dataset and shows the new order.
 
