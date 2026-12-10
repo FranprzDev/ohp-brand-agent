@@ -1,10 +1,46 @@
 # OHP Brand Agent
 
-An [eve](https://eve.dev) agent that patches the output head of a small open model so it judges branding taglines better, using Output Head Patching (OHP). A ridge regression on the model's own hidden states becomes an exact two-row edit of the output head (the Yes/No token rows, 1,152 parameters on SmolLM2-135M). No gradient descent, no fine-tuning run, CPU only.
+**Output Head Patching (OHP)** gives a small open model a specific taste by editing two rows of its output head. A ridge regression over the model's own final-layer hidden states becomes an exact, reversible edit of the "Yes" and "No" rows: 1,152 parameters on SmolLM2-135M, fitted on CPU in minutes, no gradient descent and no fine-tuning run.
 
-On the bundled dataset (114 real SaaS taglines, good vs bad), the base model's Yes/No score ranks good taglines at 0.41 AUC, worse than chance. After the patch it ranks them at about 0.80. The agent shows both numbers, applies the edit for real, and checks that the edited model reproduces the linear score exactly.
+This repo is one working example of the technique: an [eve](https://eve.dev) agent that fits an OHP patch for branding judgement and then judges taglines with the patched model.
 
 Method and experiment: https://github.com/FranprzDev/ohp-programming-lab
+
+## The technique
+
+Fine-tuning teaches taste with gradient descent: GPUs, hours, thousands of examples, and a new copy of every weight. OHP starts from a simpler observation: the base model already represents the difference between two taglines in its last hidden state; what it lacks is which side of that difference you prefer. So the patch learns a linear preference over that hidden state (ridge regression, closed form) and writes it into the two output rows that decide Yes vs No.
+
+What that buys:
+
+- **Cheap**: closed-form fit, CPU only, seconds to minutes.
+- **Small**: 1-2k parameters, two rows of the output head.
+- **Exact and reversible**: the patched model's score equals the linear score to floating-point error, so you can verify the edit and undo it by keeping the original rows.
+- **Composable**: one patch per taste (brand A, brand B, a client's editing style), same base model, swap the patch.
+
+What it does not do: it re-weights a decision the model can already see. If the base model cannot tell the options apart, the patch has nothing to work with.
+
+## The example: a branding agent
+
+The agent takes labeled examples of your taste (taglines rated good or bad), fits the patch, applies it to the real weights, verifies the edit, and then scores new taglines with the base and the patched model side by side.
+
+- `fit_patch`: fits the patch, reports cross-validated base vs patched AUC, edits the model, verifies the edit, saves the patch.
+- `judge_tagline`: scores new taglines with the base and the patched model.
+
+On the bundled dataset (114 real SaaS taglines, good vs bad), the base model's Yes/No score ranks good taglines at 0.41 AUC, worse than chance. After the patch, about 0.79.
+
+## Same technique, other tastes
+
+The patch does not know what a tagline is. Any labelled "which of these two is better" set works, as long as the base model can see the difference.
+
+Measured with the same worker (5-fold x 4 repeats, ridge on the final-layer hidden state, regularization by inner CV):
+
+| Base model | Rows patched | AUC before | AUC after |
+| --- | --- | --- | --- |
+| SmolLM2-135M-Instruct | 1,152 | 0.41 | 0.79 |
+| Gemma 3 270M (it) | 1,280 | 0.48 | 0.79 |
+| Qwen2.5-0.5B-Instruct | 1,792 | 0.30 | 0.74 |
+
+The case that motivates it: a video harness (an agent that renders short videos, like an MCP server wrapping ffmpeg) generates several candidate edits of the same brief, a small patched model scores each one against a written brandguide, and the harness renders the winner at full quality. The labels are edits that follow the brandguide versus edits that break it; the patch learns the guide's taste once and scores new cuts with it. See `OHP-DEMO-VIDEO.md` for that walkthrough.
 
 ## Tools
 
@@ -26,12 +62,12 @@ Needs Node 24+ and Python 3.10+.
 
 Then ask: "Fit the patch and tell me what changed", or "Judge these taglines: ...".
 
-The model (SmolLM2-135M-Instruct, ~270 MB) downloads from Hugging Face on the first fit.
+The model (SmolLM2-135M-Instruct, ~270 MB) downloads from Hugging Face on the first fit. Set `OHP_MODEL` to fit a different base model (for example `unsloth/gemma-3-270m-it`).
 
 By default the agent runs on the Vercel AI Gateway model `openai/gpt-6-luna-fast` (connect with `/login`). For a fully free local run, set `TOKENHARBOR_API_KEY` ([tokenharbor.ai](https://tokenharbor.ai), free account, no card) and the agent switches to `deepseek-v4.1-flash:free` automatically. Free routes may use what you send for their own training; everything this agent sends is public data anyway.
 
 ## Data and limits
 
-`data/taglines.jsonl` is a copy of Hanno-Labs/saas-taglines-rated (CC-BY-4.0): 158 SaaS taglines with quality labels 1-5 assigned by one LLM judge, not by people. Good = 4-5, bad = 1-2, 3s dropped (n=114). The patch partly learns that judge's taste. Fold spread is about +/-0.08 AUC; there is no independent test set; the evaluation classifies, it does not generate. To teach the patch your own taste, fit it on 60-100 taglines you labeled yourself.
+`data/taglines.jsonl` is a copy of Hanno-Labs/saas-taglines-rated (CC-BY-4.0): 158 SaaS taglines with quality labels 1-5 assigned by one LLM judge, not by people. Good = 4-5, bad = 1-2, 3s dropped (n=114). The patch partly learns that judge's taste. Fold spread is about +/-0.08 AUC; there is no independent test set; the evaluation classifies, it does not generate. To teach the patch your own taste, fit it on 60-100 examples you labeled yourself.
 
 Built for the eve Builder Challenge.
