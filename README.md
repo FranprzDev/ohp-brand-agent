@@ -4,6 +4,8 @@
 
 This repo is one working example of the technique: an [eve](https://eve.dev) agent that fits an OHP patch for branding judgement and then judges taglines with the patched model.
 
+Live demo (static page, precomputed numbers, plus the final render): https://franprzdev.github.io/ohp-brand-agent/
+
 Method and experiment: https://github.com/FranprzDev/ohp-programming-lab
 
 ## The technique
