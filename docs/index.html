@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Output Head Patching: a small model with a taste</title>
+<style>
+:root{color-scheme:dark}
+body{margin:0;background:#0b1020;color:#e8ecf8;font:17px/1.6 -apple-system,Segoe UI,Roboto,sans-serif}
+main{max-width:760px;margin:0 auto;padding:36px 20px 80px}
+h1{font-size:30px;line-height:1.2;margin:0 0 10px}
+h2{font-size:21px;margin:38px 0 10px}
+h3{font-size:16px;margin:22px 0 6px}
+p{color:#c9d4ee;margin:0 0 14px}
+.lead{font-size:18px;color:#e8ecf8}
+.muted{color:#93a0c0;font-size:15px}
+code{background:#131a2e;padding:2px 6px;border-radius:5px;font-size:15px}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid #2a3556}
+th{color:#93a0c0;font-weight:600;font-size:13px;text-transform:uppercase;letter-spacing:.05em}
+td.num{font-variant-numeric:tabular-nums}
+video{width:100%;max-width:360px;border-radius:12px;display:block;margin:10px 0}
+img{max-width:100%;border-radius:12px}
+.card{background:#131a2e;border:1px solid #2a3556;border-radius:12px;padding:16px 18px;margin:14px 0}
+.grid{display:flex;gap:16px;flex-wrap:wrap}
+.grid > div{flex:1 1 300px}
+a{color:#7ea8ff}
+.tag{font-size:11px;font-weight:700;padding:2px 7px;border-radius:6px;margin-left:6px}
+.good{background:#123a2c;color:#4fe0b0}
+.bad{background:#3a1620;color:#ff8a9b}
+</style>
+</head>
+<body><main>
+<h1>A small model with a taste, without fine-tuning</h1>
+<p class="lead">Output Head Patching (OHP) gives a small open model a specific preference by editing two rows of its output head: about 1,280 parameters, fitted on a CPU in minutes. This page is the example it was built for, measured on real video renders.</p>
+
+<p class="muted">This page is static: every number here was measured offline on the rendered files and is shown as recorded. It does not run the model in your browser. To run the base model and the patched model live, use the demo at the bottom of the page.</p>
+<h2>What it buys</h2>
+<div class="card">
+<p><strong>Cheap.</strong> Closed-form fit, no gradients, no GPU, no training run.</p>
+<p><strong>Small.</strong> Two rows of the output head. The rest of the model is untouched.</p>
+<p><strong>Exact and reversible.</strong> The patched score equals the linear score to floating-point error, so the edit can be verified and undone.</p>
+<p><strong>Composable.</strong> One patch per taste, same base model, swap the patch.</p>
+</div>
+
+<h2>What it does not do</h2>
+<p>It re-weights a decision the base model can already make. If the base model cannot tell two options apart, the patch has nothing to work with. And where the criterion can already be written as a number, the patch adds nothing at all. That is measured below, not assumed.</p>
+
+<h2>The example: a video harness with a brand guide</h2>
+<p>A harness renders several candidate edits of the same brief. A written brand guide says what "on brand" means. The patched model scores each candidate, and the harness renders the winner.</p>
+<p>146 edits of public-domain footage were rendered and measured from the finished file, not from the spec that produced them: cuts, caption length by OCR, caption position against the logo box, dominant hue, uppercase ratio, low-end energy in the real audio track, and the closing call to action. 108 of them were labelled 1-5 by an LLM judge that sees two frames plus the measured summary.</p>
+<video controls muted playsinline src="../examples/ohp-final-720p.mp4"></video>
+<p class="muted">The edit the patched judge picked, at 720x1280. The source footage is NASA public domain.</p>
+
+<h2>Three ways to describe the same render</h2>
+<p>Same patch, same base model (Gemma 3 270M). What changes is how explicit the criterion is:</p>
+<table>
+<tr><th>input to the model</th><th>base AUC</th><th>patched AUC</th></tr>
+<tr><td>explicit measurable criteria</td><td class="num">0.945 &plusmn; 0.035</td><td class="num">0.946 &plusmn; 0.054</td></tr>
+<tr><td>numeric summary of the render</td><td class="num">0.840 &plusmn; 0.067</td><td class="num">0.840 &plusmn; 0.080</td></tr>
+<tr><td>natural-language description</td><td class="num">0.413 &plusmn; 0.076</td><td class="num">0.896 &plusmn; 0.046</td></tr>
+</table>
+<p>The first two rows are the honest limit: when the rule is already a number, the patch does nothing. The third row is where it pays off, and even there part of the gain is that natural language is harder for the base model than numbers, not that the patch learned to see.</p>
+
+<h2>The harness loop</h2>
+<p>24 variants of the same brief, all measured and all judged:</p>
+<div class="grid">
+<div class="card"><h3>Base judge</h3><p>picks v01: judged aesthetic 1, measured compliance 0.30</p></div>
+<div class="card"><h3>Patched judge</h3><p>picks v04: judged aesthetic 3, measured compliance 0.70</p></div>
+</div>
+<p class="muted">Mean judged aesthetic of the top 3 goes from 2.00 to 2.67. The patch follows judged taste, not the checklist, so it does not necessarily pick the most compliant variant: v17 scored 1.00 and was not picked.</p>
+
+<h2>Limits</h2>
+<p>The footage is NASA public domain, not a client's. The brand guide ("Nube", a finance app for freelancers) is invented. The labels come from one LLM judge, not from people, and that judge sees two frames, so it loses motion and audio. One judge, one base model, no comparison against other judges. 146 renders measured and 108 labelled, short of the 200 planned.</p>
+
+<h2>Run it yourself</h2>
+<p>The tagline demo runs the base model and the patched model side by side on your machine, from the repo:</p>
+<pre><code>git clone https://github.com/FranprzDev/ohp-brand-agent
+cd ohp-brand-agent
+bash demo/run.sh</code></pre>
+<p class="muted">It opens on http://localhost:7860. First run downloads the model; after that it starts in about twenty seconds.</p>
+
+<p style="margin-top:36px"><a href="https://github.com/FranprzDev/ohp-brand-agent">Repository</a> &middot; <a href="https://github.com/FranprzDev/ohp-brand-agent/blob/main/docs/real-renders-example.md">Full write-up with limits</a></p>
+</main></body></html>
