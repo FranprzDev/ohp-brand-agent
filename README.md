@@ -40,7 +40,19 @@ Measured with the same worker (5-fold x 4 repeats, ridge on the final-layer hidd
 | Gemma 3 270M (it) | 1,280 | 0.48 | 0.79 |
 | Qwen2.5-0.5B-Instruct | 1,792 | 0.30 | 0.74 |
 
-The case that motivates it: a video harness (an agent that renders short videos, like an MCP server wrapping ffmpeg) generates several candidate edits of the same brief, a small patched model scores each one against a written brandguide, and the harness renders the winner at full quality. The labels are edits that follow the brandguide versus edits that break it; the patch learns the guide's taste once and scores new cuts with it. See `OHP-DEMO-VIDEO.md` for that walkthrough.
+The case that motivates it: a video harness (an agent that renders short videos, like an MCP server wrapping ffmpeg) generates several candidate edits of the same brief, a small patched model scores each one against a written brandguide, and the harness renders the winner at full quality. The labels are edits that follow the brandguide versus edits that break it; the patch learns the guide's taste once and scores new cuts with it. See [docs/video-harness.md](docs/video-harness.md) for that walkthrough.
+
+## The example, measured on real renders
+
+The harness was run end to end on 146 rendered edits of public-domain footage, each one measured from the finished file against a ten-rule brandguide and labelled by an LLM judge. Same patch, three ways of describing the same render:
+
+| input to the model | base AUC | patched AUC |
+| --- | --- | --- |
+| explicit measurable criteria | 0.945 +/- 0.035 | 0.946 +/- 0.054 |
+| numeric summary of the render | 0.840 +/- 0.067 | 0.840 +/- 0.080 |
+| natural-language description | 0.413 +/- 0.076 | 0.896 +/- 0.046 |
+
+The first two rows are the honest limit: where the criterion is already a number, OHP adds nothing. The third row is where it pays off, and even there part of the gain is that natural language is harder for the base model than numbers, not that the patch learned to see. Full write-up, limits included: [docs/real-renders-example.md](docs/real-renders-example.md). The patch and the final 720p render are in `examples/`.
 
 ## Tools
 
