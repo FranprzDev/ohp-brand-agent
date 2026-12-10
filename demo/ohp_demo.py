@@ -20,17 +20,18 @@ if os.path.exists(DATA_PATH):
     with open(DATA_PATH) as fh:
         for line in fh:
             row = json.loads(line)
-            q = row.get("quality")
+            q, t = row.get("quality"), row["tagline"].strip()
             if q in (1, 2):
-                LABELS[row["tagline"].strip()] = "bad"
-                REF_BAD.append(row["tagline"].strip())
+                LABELS[t] = "bad"
+                REF_BAD.append(t)
             elif q in (4, 5):
-                LABELS[row["tagline"].strip()] = "good"
-                REF_GOOD.append(row["tagline"].strip())
+                LABELS[t] = "good"
+                REF_GOOD.append(t)
 
 DEFAULT = REF_GOOD[:3] + REF_BAD[:3]
-
+REF = {"ready": False}
 LOCK = threading.Lock()
+
 print("loading model %s ..." % MODEL_ID, flush=True)
 torch.set_num_threads(4)
 tok = AutoTokenizer.from_pretrained(MODEL_ID)
@@ -54,45 +55,33 @@ def margins(text):
     return z, z + float(h @ W)
 
 
-REF_ROWS = None
-
-
-def build_ref():
-    rows = []
-    for t in REF_GOOD + REF_BAD:
-        zb, zp = margins(t)
-        rows.append({"text": t, "base": zb, "patched": zp, "label": LABELS.get(t.strip(), "")})
-    top_base = sorted(rows, key=lambda r: -r["base"])[:8]
-    top_patched = sorted(rows, key=lambda r: -r["patched"])[:8]
-    return {"top_base": top_base, "top_patched": top_patched,
-            "good_base": sum(1 for r in top_base if r["label"] == "good"),
-            "good_patched": sum(1 for r in top_patched if r["label"] == "good"),
-            "n_good": len(REF_GOOD), "n_bad": len(REF_BAD)}
-
-
-def html_list(rows):
+def rows_for(texts):
     out = []
-    for r in rows:
-        tag = (" <span class=\"tag %s\">%s</span>" % (r["label"], r["label"].upper())) if r["label"] else ""
-        out.append("<li>%s%s</li>" % (r["text"], tag))
-    return "\n".join(out)
+    for t in texts:
+        zb, zp = margins(t)
+        out.append({"text": t, "base": zb, "patched": zp, "label": LABELS.get(t.strip(), "")})
+    return out
 
 
 def rank(texts):
-    rows = []
-    for t in texts:
-        zb, zp = margins(t)
-        rows.append({"text": t, "base": zb, "patched": zp, "label": LABELS.get(t.strip(), "")})
-    base_order = sorted(rows, key=lambda r: -r["base"])
-    patched_order = sorted(rows, key=lambda r: -r["patched"])
-    def good_top3(order):
+    rows = rows_for(texts)
+    base = sorted(rows, key=lambda r: -r["base"])
+    patched = sorted(rows, key=lambda r: -r["patched"])
+    def good3(order):
         known = [r["label"] for r in order[:3] if r["label"]]
-        return sum(1 for l in known if l == "good"), len(known)
-    gb, nb = good_top3(base_order)
-    gp, np_ = good_top3(patched_order)
-    return {"base": base_order, "patched": patched_order,
-            "base_top3": [gb, nb], "patched_top3": [gp, np_],
-            "changed": [r["text"] for r in base_order] != [r["text"] for r in patched_order]}
+        return [sum(1 for l in known if l == "good"), len(known)]
+    return {"base": base, "patched": patched, "base_top3": good3(base), "patched_top3": good3(patched)}
+
+
+def build_ref():
+    rows = rows_for(REF_GOOD + REF_BAD)
+    tb = sorted(rows, key=lambda r: -r["base"])[:8]
+    tp = sorted(rows, key=lambda r: -r["patched"])[:8]
+    REF.update({"ready": True, "base": tb, "patched": tp,
+                "good_base": sum(1 for r in tb if r["label"] == "good"),
+                "good_patched": sum(1 for r in tp if r["label"] == "good"),
+                "n": len(rows)})
+    print("reference panel ready: base %d good, patched %d good" % (REF["good_base"], REF["good_patched"]), flush=True)
 
 
 PAGE = """<!doctype html>
@@ -104,13 +93,14 @@ PAGE = """<!doctype html>
 body{margin:0;background:#0b1020;color:#e8ecf8;font:16px/1.5 -apple-system,Segoe UI,Roboto,sans-serif}
 main{max-width:820px;margin:0 auto;padding:26px 18px 60px}
 h1{font-size:23px;margin:0 0 6px}
+h2{font-size:17px;margin:34px 0 4px}
 p.sub{color:#93a0c0;margin:0 0 20px;font-size:15px}
 textarea{width:100%;box-sizing:border-box;min-height:130px;padding:12px;border-radius:10px;border:1px solid #2a3556;background:#131a2e;color:#e8ecf8;font:15px/1.5 inherit}
 button{border:0;border-radius:10px;padding:12px 18px;font-size:16px;font-weight:600;background:#3d7bfd;color:#fff;cursor:pointer}
 button:disabled{opacity:.55}
 .row{display:flex;gap:14px;flex-wrap:wrap;margin:18px 0 0}
 .card{flex:1 1 320px;background:#131a2e;border:1px solid #2a3556;border-radius:12px;padding:14px 16px}
-.card h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:#93a0c0;margin:0 0 10px;font-weight:600}
+.card h3{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:#93a0c0;margin:0 0 10px;font-weight:600}
 ol{margin:0;padding-left:22px}
 li{margin:0 0 10px;font-size:15px}
 .tag{font-size:11px;font-weight:700;letter-spacing:.04em;padding:2px 7px;border-radius:6px;margin-left:6px;vertical-align:1px}
@@ -121,20 +111,20 @@ li{margin:0 0 10px;font-size:15px}
 .err{color:#ff8a8a}
 </style></head><body><main>
 <h1>One model, two rankings</h1>
-<p class="sub">Six taglines go in. The base model ranks them by its own Yes/No judgement; the OHP-patched model ranks the same six with the patch written into two rows of its output head. The labels come from the rated set the patch was fitted on.</p>
+<p class="sub">Six taglines go in. The base model ranks them by its own Yes/No judgement; the OHP-patched model ranks the same six with the patch written into two rows of its output head. Labels come from the rated set the patch was fitted on.</p>
 <textarea id="t">__DEFAULT__</textarea>
 <div class="row"><button id="go">Rank them</button></div>
 <div class="row">
-<div class="card"><h2>Base model</h2><ol id="bo"></ol><div class="sum" id="bs"></div></div>
-<div class="card"><h2>With OHP patch</h2><ol id="po"></ol><div class="sum" id="ps"></div></div>
+<div class="card"><h3>Base model</h3><ol id="bo"></ol><div class="sum" id="bs"></div></div>
+<div class="card"><h3>With OHP patch</h3><ol id="po"></ol><div class="sum" id="ps"></div></div>
 </div>
-<h2 style="font-size:17px;margin:34px 0 4px">The same two models on all __REF_N__ rated taglines</h2>
-<p class="sub" style="margin:0 0 14px">Top 8 of the set the patch was fitted on. This is the aggregate effect, not a single tagline: __REF_GOOD_BASE__ of the base model's top 8 are rated good, __REF_GOOD_PATCHED__ of the patched model's top 8 are.</p>
+<h2>The same two models on the whole rated set</h2>
+<p class="sub" id="refsub">Computing on CPU, about a minute...</p>
 <div class="row">
-<div class="card"><h2>Base model, top 8</h2><ol>__REF_BASE__</ol></div>
-<div class="card"><h2>With OHP patch, top 8</h2><ol>__REF_PATCHED__</ol></div>
+<div class="card"><h3>Base model, top 8</h3><ol id="rbo"></ol></div>
+<div class="card"><h3>With OHP patch, top 8</h3><ol id="rpo"></ol></div>
 </div>
-<div class="note" id="note">Order comes from the model's Yes-minus-No margin for each tagline: no fine-tuning, no sampling, the same base weights. The patch adds a fixed vector learned from the rated set, so it moves the order without touching anything else. Labels come from the judge that rated the set, not from people.</div>
+<div class="note">Order comes from the model's Yes-minus-No margin for each tagline: no fine-tuning, no sampling, the same base weights. The patch adds a fixed vector learned from the rated set, so it moves the order without touching anything else. Labels come from the judge that rated the set, not from people.</div>
 </main>
 <script>
 function list(el, rows){
@@ -165,13 +155,26 @@ async function run(){
     document.getElementById('bs').textContent = 'good in top 3: ' + d.base_top3[0] + ' of ' + d.base_top3[1] + ' labelled';
     document.getElementById('ps').textContent = 'good in top 3: ' + d.patched_top3[0] + ' of ' + d.patched_top3[1] + ' labelled';
   }catch(e){
-    document.getElementById('note').innerHTML = '<span class="err">Error: ' + e.message + '</span>';
+    document.getElementById('bs').textContent = 'error: ' + e.message;
   }finally{
     btn.disabled = false; btn.textContent = 'Rank them';
   }
 }
+async function pollRef(){
+  try{
+    const d = await (await fetch('/ref')).json();
+    if(!d.ready){
+      setTimeout(pollRef, 3000);
+      return;
+    }
+    list(document.getElementById('rbo'), d.base);
+    list(document.getElementById('rpo'), d.patched);
+    document.getElementById('refsub').textContent = 'Top 8 of the ' + d.n + ' rated taglines. ' + d.good_base + ' of the base model\\'s top 8 are rated good, ' + d.good_patched + ' of the patched model\\'s are.';
+  }catch(e){ setTimeout(pollRef, 3000); }
+}
 document.getElementById('go').onclick = run;
 run();
+pollRef();
 </script></body></html>
 """
 
@@ -190,15 +193,11 @@ class H(BaseHTTPRequestHandler):
 
     def do_GET(self):
         if self.path in ("/", "/index.html"):
-            page = (PAGE.replace("__DEFAULT__", "\n".join(DEFAULT))
-                        .replace("__REF_BASE__", html_list(REF_ROWS["top_base"]))
-                        .replace("__REF_PATCHED__", html_list(REF_ROWS["top_patched"]))
-                        .replace("__REF_N__", str(REF_ROWS["n_good"] + REF_ROWS["n_bad"]))
-                        .replace("__REF_GOOD_BASE__", str(REF_ROWS["good_base"]))
-                        .replace("__REF_GOOD_PATCHED__", str(REF_ROWS["good_patched"])))
-            self._send(200, page, "text/html; charset=utf-8")
+            self._send(200, PAGE.replace("__DEFAULT__", "\n".join(DEFAULT)), "text/html; charset=utf-8")
         elif self.path == "/health":
             self._send(200, json.dumps({"ok": True, "model": MODEL_ID}), "application/json")
+        elif self.path == "/ref":
+            self._send(200, json.dumps(REF), "application/json")
         else:
             self._send(404, json.dumps({"error": "not found"}), "application/json")
 
@@ -223,8 +222,7 @@ class H(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    REF_ROWS = build_ref()
-    print("reference top8 built: base %d good, patched %d good" % (REF_ROWS["good_base"], REF_ROWS["good_patched"]), flush=True)
+    threading.Thread(target=build_ref, daemon=True).start()
     srv = ThreadingHTTPServer(("127.0.0.1", PORT), H)
     print("OHP demo ready: http://localhost:%d" % PORT, flush=True)
     srv.serve_forever()
