@@ -4,7 +4,7 @@
 
 This repo is one working example of the technique: an [eve](https://eve.dev) agent that fits an OHP patch for branding judgement and then judges taglines with the patched model.
 
-Live demo (static page, precomputed numbers, plus the final render): https://franprzdev.github.io/ohp-brand-agent/
+**[Live demo page](https://franprzdev.github.io/ohp-brand-agent/)**: the before and after renders side by side, the measured numbers, the limits, and an interactive tagline ranking. The page is static and every number on it was measured offline.
 
 Method and experiment: https://github.com/FranprzDev/ohp-programming-lab
 
@@ -54,7 +54,24 @@ The harness was run end to end on 146 rendered edits of public-domain footage, e
 | numeric summary of the render | 0.840 +/- 0.067 | 0.840 +/- 0.080 |
 | natural-language description | 0.413 +/- 0.076 | 0.896 +/- 0.046 |
 
-The first two rows are the honest limit: where the criterion is already a number, OHP adds nothing. The third row is where it pays off, and even there part of the gain is that natural language is harder for the base model than numbers, not that the patch learned to see. Full write-up, limits included: [docs/real-renders-example.md](docs/real-renders-example.md). The patch and the final 720p render are in `examples/`.
+The first two rows are the honest limit: where the criterion is already a number, OHP adds nothing. The third row is where it pays off, and even there part of the gain is that natural language is harder for the base model than numbers, not that the patch learned to see. Full write-up, limits included: [docs/real-renders-example.md](docs/real-renders-example.md). The patch and both 720p renders are in `examples/`.
+
+### Before and after, same brief
+
+Twenty-four versions of one brief were rendered from public-domain footage, measured from the finished files and scored against a written brand guide. These are the two that the base model and the patched model each ranked first. Both are real renders of the same brief, 720x1280, twelve seconds.
+
+| | base model | with the OHP patch |
+| --- | --- | --- |
+| pick | v01 | v04 |
+| judged aesthetic (1-5) | 1 | 3 |
+| measured compliance with the guide | 0.30 | 0.70 |
+| mean judged aesthetic of the top 3 | 2.00 | 2.67 |
+| what you see | 9-word captions in full caps, clipped by the bottom edge, four shots of three seconds | 6-word captions inside the safe area, seven shots of 1.75 seconds, 83% of cuts on the beat |
+
+- [the base model's pick](https://franprzdev.github.io/ohp-brand-agent/media/ohp-base-720p.mp4) (`examples/ohp-base-720p.mp4`)
+- [the patched model's pick](https://franprzdev.github.io/ohp-brand-agent/media/ohp-patched-720p.mp4) (`examples/ohp-final-720p.mp4`)
+
+The clipping in the first one is a real defect of that render, not a staged edit. The base model scored it first anyway, which is the problem the patch fixes. On this run the patched judge's top 3 average 2.67 against the base judge's 2.00; one run of 24 variants is a data point, not a guarantee.
 
 ## Tools
 
