@@ -27,7 +27,7 @@ def features(tok, model, taglines):
     for t in taglines:
         m = [{"role": "user", "content": QUESTION.format(t=t)}]
         p = tok.apply_chat_template(m, tokenize=False, add_generation_prompt=True)
-        b = tok(p, return_tensors="pt")
+        b = tok(p, return_tensors="pt", add_special_tokens=False)
         with torch.no_grad():
             o = model.model(**b, output_hidden_states=True)
         h = o.hidden_states[-1][0, -1].float().numpy()
@@ -74,7 +74,7 @@ def cmd_fit(args):
     for tr, te in rk.split(H, y):
         base.append(roc_auc_score(y[te], Z[te]))
         reg = inner_pick(H[tr], y[tr])
-        pat.append(roc_auc_score(y[te], H[te] @ ridge(H[tr], y[tr], reg)))
+        pat.append(roc_auc_score(y[te], Z[te] + H[te] @ ridge(H[tr], y[tr], reg)))
     reg = inner_pick(H, y)
     w = ridge(H, y, reg)  # edit vector v
     # mechanical check: edit the two output rows, model score must equal z + h@w
@@ -104,12 +104,24 @@ def cmd_fit(args):
         "median_z_patched_bad": round(float(d_out[d_out.quality <= 2].z_patched.median()), 2),
     }
     with open(os.path.join(ART, "meta.json"), "w") as fh:
-        json.dump(ctx_stats, fh)
+        json.dump({
+            "model": MODEL_ID,
+            "n": int(len(y)),
+            "reg": reg,
+            "rows_patched": int(2 * len(w)),
+            "base_auc": round(float(np.mean(base)), 3),
+            "base_auc_sd": round(float(np.std(base)), 3),
+            "patched_auc": round(float(np.mean(pat)), 3),
+            "patched_auc_sd": round(float(np.std(pat)), 3),
+            "eval": "5-fold x 4 repeats, RepeatedStratifiedKFold(5,4,random_state=1), reg by inner 4-fold CV over [10,100,1000,10000]",
+            "note": "base = model Yes/No logit difference z; patched = z + h@v, the score of the edited model",
+            "score_context": ctx_stats,
+        }, fh, indent=1)
     out = {
         "model": MODEL_ID, "n": int(len(y)), "good": int(y.sum()), "bad": int((1 - y).sum()),
         "cv": {"base_auc": [round(float(np.mean(base)), 3), round(float(np.std(base)), 3)],
                "patched_auc": [round(float(np.mean(pat)), 3), round(float(np.std(pat)), 3)],
-               "protocol": "5-fold x 4 repeats, ridge on final-layer hidden state, raw features, reg picked by inner 4-fold CV"},
+               "protocol": "5-fold x 4 repeats, ridge on final-layer hidden state, raw features, reg picked by inner 4-fold CV; base = model logit z, patched = z + h@v (the edited model)"},
         "final_patch": {"reg": reg, "parameters_changed": int(2 * len(w)),
                         "identity_max_error": ident,
                         "note": "two lm_head rows edited (Yes/No); patched model z matches z + h@w"},

@@ -30,7 +30,7 @@ The agent takes labeled examples of your taste (taglines rated good or bad), fit
 - `fit_patch`: fits the patch, reports cross-validated base vs patched AUC, edits the model, verifies the edit, saves the patch.
 - `judge_tagline`: scores new taglines with the base and the patched model.
 
-On the bundled dataset (114 real SaaS taglines, good vs bad), the base model's Yes/No score ranks good taglines at 0.41 AUC, worse than chance. After the patch, about 0.79.
+On the bundled dataset (114 real SaaS taglines, good vs bad), the base model's Yes/No score ranks good taglines at 0.41 AUC, worse than chance. After the patch, about 0.73.
 
 ## Same technique, other tastes
 
@@ -40,9 +40,11 @@ Measured with the same worker (5-fold x 4 repeats, ridge on the final-layer hidd
 
 | Base model | Rows patched | AUC before | AUC after |
 | --- | --- | --- | --- |
-| SmolLM2-135M-Instruct | 1,152 | 0.41 | 0.79 |
-| Gemma 3 270M (it) | 1,280 | 0.48 | 0.79 |
-| Qwen2.5-0.5B-Instruct | 1,792 | 0.30 | 0.74 |
+| SmolLM2-135M-Instruct | 1,152 | 0.41 | 0.73 |
+| Gemma 3 270M (it) | 1,280 | 0.58 | 0.70 |
+
+`AUC before` is the base model's own Yes/No logit difference. `AUC after` is that same score plus `h @ v` from the fold's own patch, which is what the edited model computes: the worker edits the two output rows, re-runs the model, and checks the two agree. Qwen2.5-0.5B-Instruct is not listed: we had numbers for it, but they did not come from this worker and we could not reproduce them, so we do not quote them.
+
 
 The case that motivates it: a video harness (an agent that renders short videos, like an MCP server wrapping ffmpeg) generates several candidate edits of the same brief, a small patched model scores each one against a written brandguide, and the harness renders the winner at full quality. The labels are edits that follow the brandguide versus edits that break it; the patch learns the guide's taste once and scores new cuts with it. See [docs/video-harness.md](docs/video-harness.md) for that walkthrough.
 
@@ -118,7 +120,7 @@ The committed `worker/artifacts/patch.npz` comes from the worker in this repo, n
 
     OHP_MODEL=unsloth/gemma-3-270m-it .venv/bin/python worker/ohp_worker.py fit --data data/taglines.jsonl
 
-It prints the cross-validated base and patched AUC (0.477 +/- 0.099 and 0.788 +/- 0.075 on Gemma 3 270M) and rewrites `worker/artifacts/patch.npz` and `meta.json`. On CPU it takes a few minutes: 114 forward passes plus the folds. If the number you get differs, the artifact is stale, not the claim.
+It prints the cross-validated base and patched AUC (0.582 +/- 0.087 and 0.704 +/- 0.080 on Gemma 3 270M) and rewrites `worker/artifacts/patch.npz` and `meta.json`. On CPU it takes a few minutes: 114 forward passes plus the folds. If the number you get differs, the artifact is stale, not the claim.
 
 ## Demo
 
