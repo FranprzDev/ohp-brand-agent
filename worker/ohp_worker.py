@@ -1,7 +1,8 @@
 import argparse, json, sys, os
 import numpy as np
 
-MODEL_ID = "HuggingFaceTB/SmolLM2-135M-Instruct"
+MODEL_ID = os.environ.get("OHP_MODEL", "HuggingFaceTB/SmolLM2-135M-Instruct")
+DTYPE = os.environ.get("OHP_DTYPE", "float32")
 QUESTION = ('SaaS landing page tagline: "{t}"\nIs this a high-quality tagline: clear, '
             'differentiated, memorable, and about value rather than just a product category? '
             'Answer Yes or No.')
@@ -14,7 +15,7 @@ def load_model():
     from transformers import AutoTokenizer, AutoModelForCausalLM
     torch.set_num_threads(4)
     tok = AutoTokenizer.from_pretrained(MODEL_ID)
-    model = AutoModelForCausalLM.from_pretrained(MODEL_ID, dtype=torch.float32).eval()
+    model = AutoModelForCausalLM.from_pretrained(MODEL_ID, dtype=getattr(torch, DTYPE)).eval()
     return tok, model
 
 
@@ -30,8 +31,9 @@ def features(tok, model, taglines):
         with torch.no_grad():
             o = model.model(**b, output_hidden_states=True)
         h = o.hidden_states[-1][0, -1].float().numpy()
-        W = model.lm_head.weight.float()
-        z = float(h @ (W[Y] - W[N]).detach().numpy())
+        wY = model.lm_head.weight[Y].float()
+        wN = model.lm_head.weight[N].float()
+        z = float(h @ (wY - wN).detach().numpy())
         H.append(h); Z.append(z)
     return np.stack(H), np.array(Z), Y, N
 
@@ -80,8 +82,8 @@ def cmd_fit(args):
     with torch.no_grad():
         if model.lm_head.weight.data_ptr() == model.get_input_embeddings().weight.data_ptr():
             model.lm_head.weight = torch.nn.Parameter(model.lm_head.weight.clone())
-        model.lm_head.weight[Y] += torch.tensor(w / 2, dtype=torch.float32)
-        model.lm_head.weight[N] -= torch.tensor(w / 2, dtype=torch.float32)
+        model.lm_head.weight[Y] += torch.tensor(w / 2, dtype=getattr(torch, DTYPE))
+        model.lm_head.weight[N] -= torch.tensor(w / 2, dtype=getattr(torch, DTYPE))
     _, Z2, _, _ = features(tok, model, list(d.tagline))
     ident = float(np.max(np.abs(Z2 - (Z + H @ w))))
     os.makedirs(ART, exist_ok=True)
@@ -92,7 +94,7 @@ def cmd_fit(args):
     rp = pd.Series(zp).rank(ascending=False).values
     d_out["rank_base"], d_out["rank_patched"] = rb, rp
     good = d_out[d_out.quality >= 4].assign(moved=lambda x: x.rank_base - x.rank_patched)
-    top = [{"tagline": r.tagline, "company": r.company,
+    top = [{"tagline": r.tagline, "company": getattr(r, "company", ""),
             "rank_base": int(r.rank_base), "rank_patched": int(r.rank_patched)}
             for r in good.sort_values("moved", ascending=False).itertuples()][:5]
     ctx_stats = {
