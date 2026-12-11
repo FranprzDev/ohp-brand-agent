@@ -8,6 +8,23 @@ This repo is one working example of the technique: an [eve](https://eve.dev) age
 
 Method and experiment: https://github.com/FranprzDev/ohp-programming-lab
 
+## The agent
+
+`agent/agent.ts` is the entry point: one `defineAgent` call picks the model, and the runtime loads everything else by convention from `agent/`. The agent has three tools, in `agent/tools/`:
+
+- `fit_patch`: fits the patch on the bundled taglines, reports the cross-validated base and patched AUC, applies the two-row edit to the real weights and verifies that the edited model reproduces the linear score.
+- `judge_tagline`: scores the taglines a person brings, with the base and the patched model side by side, so the change is visible per tagline.
+- `feedback_loop`: takes one plain-language correction ("I would not ship these"), turns it into labels, refits and shows the next batch.
+
+Run it:
+
+    npm install
+    python3 -m venv .venv
+    .venv/bin/pip install -r worker/requirements.txt
+    npx eve dev
+
+The same agent is also served as an MCP server at `/eve/v1/mcp` (`agent/channels/mcp.ts`). The Python worker in `worker/` is what the tools call; it is the part that touches the model.
+
 ## The technique
 
 ![Where the patch lives: two rows of the output head, 1,280 numbers](docs/media/ohp-patch.svg)
