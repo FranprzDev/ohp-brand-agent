@@ -25,6 +25,8 @@ Run it:
 
 The same agent is also served as an MCP server at `/eve/v1/mcp` (`agent/channels/mcp.ts`). The Python worker in `worker/` is what the tools call; it is the part that touches the model.
 
+The patch that ships in `worker/artifacts/patch.npz` was fitted on **SmolLM2-135M-Instruct**, the default model. A patch only means something on the model it was fitted for, so `judge_tagline` reads the model name out of the patch and loads that, and if you refit with `OHP_MODEL=...` the judge follows the new patch with no other change.
+
 ## The technique
 
 ![Where the patch lives: two rows of the output head, 1,280 numbers](docs/media/ohp-patch.svg)
@@ -135,9 +137,9 @@ By default the agent runs on the Vercel AI Gateway model `openai/gpt-6-luna-fast
 
 The committed `worker/artifacts/patch.npz` comes from the worker in this repo, not from a notebook:
 
-    OHP_MODEL=unsloth/gemma-3-270m-it .venv/bin/python worker/ohp_worker.py fit --data data/taglines.jsonl
+    .venv/bin/python worker/ohp_worker.py fit --data data/taglines.jsonl
 
-It prints the cross-validated base and patched AUC (0.582 +/- 0.087 and 0.704 +/- 0.080 on Gemma 3 270M) and rewrites `worker/artifacts/patch.npz` and `meta.json`. On CPU it takes a few minutes: 114 forward passes plus the folds. If the number you get differs, the artifact is stale, not the claim.
+It prints the cross-validated base and patched AUC (0.406 +/- 0.106 and 0.727 +/- 0.113 on SmolLM2-135M, the default model) and rewrites `worker/artifacts/patch.npz` and `meta.json`, which records the model it was fitted on. Set `OHP_MODEL` to fit a different base model, for example `OHP_MODEL=unsloth/gemma-3-270m-it` for 0.582 +/- 0.087 to 0.704 +/- 0.080; the judge then loads that model from the patch. On CPU it takes a few minutes: 114 forward passes plus the folds. If the number you get differs, the artifact is stale, not the claim.
 
 ## Demo
 
