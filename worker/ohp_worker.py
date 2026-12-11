@@ -10,12 +10,12 @@ REGS = [10, 100, 1000, 10000]
 ART = os.path.join(os.path.dirname(__file__), "artifacts")
 
 
-def load_model():
+def load_model(model_id=None):
     import torch
     from transformers import AutoTokenizer, AutoModelForCausalLM
     torch.set_num_threads(4)
-    tok = AutoTokenizer.from_pretrained(MODEL_ID)
-    model = AutoModelForCausalLM.from_pretrained(MODEL_ID, dtype=getattr(torch, DTYPE)).eval()
+    tok = AutoTokenizer.from_pretrained(model_id or MODEL_ID)
+    model = AutoModelForCausalLM.from_pretrained(model_id or MODEL_ID, dtype=getattr(torch, DTYPE)).eval()
     return tok, model
 
 
@@ -132,9 +132,10 @@ def cmd_fit(args):
 
 
 def cmd_judge(args):
-    tok, model = load_model()
     p = np.load(os.path.join(ART, "patch.npz"))
     w = p["w"]
+    model_id = str(p["model"])  # a patch only means something on the model it was fitted for
+    tok, model = load_model(model_id)
     H, Z, _, _ = features(tok, model, list(args.taglines))
     meta = {}
     mp = os.path.join(ART, "meta.json")
@@ -144,7 +145,7 @@ def cmd_judge(args):
            for t, z, h in zip(args.taglines, Z, H)]
     ranked_base = sorted(res, key=lambda r: -r["z_base"])
     ranked_patched = sorted(res, key=lambda r: -r["z_patched"])
-    print(json.dumps({"model": MODEL_ID, "results": res, "score_context": meta,
+    print(json.dumps({"model": model_id, "results": res, "score_context": meta,
                       "ranking_base": [r["tagline"] for r in ranked_base],
                       "ranking_patched": [r["tagline"] for r in ranked_patched]}))
 
