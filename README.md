@@ -104,8 +104,8 @@ The clipping in the first one is a real defect of that render, not a staged edit
 
 What makes it a loop and not a script: it decides when there is enough signal to refit, it asks for the reason when a rejection has none, and it stops when the labels are already ordered.
 
-    OHP_MODEL=unsloth/gemma-3-270m-it .venv/bin/python worker/ohp_loop.py start --state .ohp-loop/state.json --n 8
-    OHP_MODEL=unsloth/gemma-3-270m-it .venv/bin/python worker/ohp_loop.py feedback --state .ohp-loop/state.json --json feedback.json --out .ohp-loop/patch.npz
+    .venv/bin/python worker/ohp_loop.py start --state .ohp-loop/state.json --n 8
+    .venv/bin/python worker/ohp_loop.py feedback --state .ohp-loop/state.json --json feedback.json --out .ohp-loop/patch.npz
 
 Each round reports the human AUC before and after, a leave-one-out AUC over the human labels, and the cross-validated AUC on the bundled dataset. The last one matters: once the human labels outweigh the dataset, the patch follows the person and the dataset number drops. That trade is printed with every round, not hidden.
 

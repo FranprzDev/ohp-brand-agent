@@ -122,7 +122,9 @@ def save_state(path, state):
 
 
 def cmd_start(args):
-    tok, model = W.load_model()
+    patch = np.load(args.patch)
+    model_id = str(patch["model"])  # a patch only means something on the model it was fitted for
+    tok, model = W.load_model(model_id)
     carry = load_state(args.carry) if args.carry else None
     rows = [json.loads(l) for l in open(args.data)]
     seen = set(args.exclude or [])
@@ -130,13 +132,12 @@ def cmd_start(args):
             if r.get("quality") in (1, 2, 4, 5) and r["tagline"].strip() and r["tagline"].strip() not in seen]
     pool = pool[: args.n]
     H, Z, zp, Y, N = score_pool(tok, model, pool, None)
-    patch = np.load(args.patch)
     w0 = np.array(carry["w"], dtype=np.float64) if carry else patch["w"].astype(np.float64)
     zp0 = Z + H @ w0
     cands = [{"tagline": t, "z_base": round(float(a), 3), "z_patched": round(float(b), 3)}
              for t, a, b in zip(pool, Z, zp0)]
     cands.sort(key=lambda c: -c["z_patched"])
-    state = {"model": W.MODEL_ID, "data": args.data, "patch": args.patch, "w": w0.tolist(),
+    state = {"model": model_id, "data": args.data, "patch": args.patch, "w": w0.tolist(),
              "Y": int(Y), "N": int(N), "pool": pool, "candidates": cands,
              "rounds": carry["rounds"] if carry else [], "human": carry["human"] if carry else [],
              "rules": carry["rules"] if carry else {}}
@@ -152,7 +153,8 @@ def cmd_feedback(args):
     if not labels:
         print(json.dumps({"error": "no usable labels", "issues": issues}))
         return
-    tok, model = W.load_model()
+    model_id = state.get("model") or W.MODEL_ID
+    tok, model = W.load_model(model_id)
     rows = [json.loads(l) for l in open(state["data"])]
     d = [r for r in rows if r.get("quality") in (1, 2, 4, 5)]
     base_texts = [r["tagline"].strip() for r in d]
@@ -198,7 +200,7 @@ def cmd_feedback(args):
                             "separation_kept_minus_rejected": separation,
                             "rules": state["rules"]})
     save_state(args.state, state)
-    np.savez(args.out, w=w_new, reg=reg, Y=Y, N=N, model=W.MODEL_ID)
+    np.savez(args.out, w=w_new, reg=reg, Y=Y, N=N, model=model_id)
     cands = [{"tagline": t, "z_patched": round(float(z_new[pool.index(t)]), 3),
               "was_rejected": t in rejected, "was_kept": t in accepted} for t in order_new]
     print(json.dumps({
